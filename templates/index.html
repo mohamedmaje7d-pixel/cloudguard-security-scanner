@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CloudGuard - فحص أمان البنية التحتية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Core CloudGuard palette */
+      --color-bg: #080E1B;
+      --color-sidebar: #0B1426;
+      --color-section: #111D32;
+      --color-card: #17263D;
+      --color-elevated: #20334F;
+      --color-input: #14223A;
+      --color-border: #2B405E;
+      --color-border-subtle: #243750;
+      --color-primary: #1677FF;
+      --color-primary-hover: #3B8DFF;
+      --color-cyan: #38BDF8;
+      --color-cyan-light: #7DD3FC;
+      --color-text: #F1F5F9;
+      --color-text-secondary: #A3B2C7;
+      --color-text-muted: #8292A9;
+      --color-critical: #F43F5E;
+      --color-high: #F97316;
+      --color-medium: #F59E0B;
+      --color-low: #38BDF8;
+      --color-success: #10B981;
+      --color-unknown: #94A3B8;
+
+      /* Semantic tints and state surfaces */
+      --critical-text: #FDA4AF;
+      --critical-border: #713247;
+      --critical-surface: #321827;
+      --high-text: #FDBA74;
+      --high-border: #70421E;
+      --high-surface: #2D2117;
+      --medium-text: #FCD34D;
+      --medium-border: #67511E;
+      --medium-surface: #2B2618;
+      --low-text: #7DD3FC;
+      --low-border: #245071;
+      --low-surface: #14283A;
+      --success-text: #86EFAC;
+      --success-border: #27563F;
+      --success-surface: #14271F;
+      --unknown-border: #3D4B60;
+      --unknown-surface: #1A2638;
+      --disabled-surface: #273A55;
+      --disabled-border: #3B506D;
+      --primary-wash-06: rgba(22,119,255,.06);
+      --primary-wash-10: rgba(22,119,255,.10);
+      --primary-wash-15: rgba(22,119,255,.15);
+      --shadow-panel: rgba(0,0,0,.12);
+      --focus-ring: #38BDF8;
+      --focus-ring-width: 2px;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 10px;
+      --radius-pill: 999px;
+      --radius: 10px;
+
+      /* Existing component aliases */
+      --bg: var(--color-bg);
+      --surface: var(--color-card);
+      --surface-2: var(--color-section);
+      --border: var(--color-border);
+      --primary: var(--color-primary);
+      --accent: var(--color-cyan);
+      --text: var(--color-text);
+      --muted: var(--color-text-muted);
+      --critical: var(--color-critical);
+      --high: var(--color-high);
+      --medium: var(--color-medium);
+      --low: var(--color-low);
+      --success: var(--color-success);
+      --unknown: var(--color-unknown);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", "Tajawal", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+    .container { max-width: 1100px; margin: 0 auto; padding: 24px 20px 64px; }
+    button, input, select { font: inherit; color: inherit; }
+    :focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 2px; }
+
+    /* Header */
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0 28px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.25rem; }
+    .logo {
+      width: 40px; height: 40px; border-radius:var(--radius-lg);
+      background: var(--color-primary);
+      display: grid; place-items: center; font-size: 20px;
+      box-shadow: none;
+    }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted);
+      background: var(--surface); border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
+    .dot.off { background: var(--critical); }
+
+    /* Cards */
+    .card {
+      background: var(--color-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 5px 16px var(--shadow-panel);
+    }
+    .section { margin-top: 24px; }
+    h1 { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 8px; }
+    h2 { font-size: 1.15rem; font-weight: 600; margin-bottom: 14px; }
+    .muted { color: var(--muted); font-size: 0.92rem; }
+
+    /* Dropzone */
+    .dropzone {
+      border: 1.5px dashed var(--border); border-radius: var(--radius);
+      padding: 40px 20px; text-align: center; cursor: pointer;
+      background: var(--color-section);
+      transition: border-color .15s, background .15s;
+    }
+    .dropzone:hover, .dropzone:focus-visible, .dropzone.drag { border-color: var(--color-cyan); background: var(--color-elevated); transform: none; }
+    .drop-icon { font-size: 36px; margin-bottom: 10px; }
+    .formats { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+    .tag { font-size: 0.78rem; padding: 3px 10px; border-radius:var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); font-family: "Inter", monospace; }
+    .file-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+    .file-name { font-weight: 600; word-break: break-all; }
+
+    .btn {
+      border: 1px solid var(--border); background: var(--surface-2); padding: 10px 18px;
+      border-radius:var(--radius-lg); cursor: pointer; transition: transform .15s, box-shadow .2s, background .2s;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--color-primary); border: 1px solid var(--color-primary); color: var(--color-text); font-weight: 600;
+      box-shadow: none;
+    }
+    .btn-ghost { background: transparent; }
+
+    .error-box {
+      margin-top: 16px; padding: 12px 14px; border-radius:var(--radius-lg);
+      background: var(--critical-surface); border: 1px solid var(--critical-border); color: var(--color-critical); display: none;
+    }
+    .error-box.show { display: block; }
+
+    /* Progress */
+    .steps { display: grid; gap: 12px; margin-top: 18px; }
+    .step { display: flex; align-items: center; gap: 12px; color: var(--muted); }
+    .step .bullet {
+      width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border);
+      display: grid; place-items: center; font-size: 0.8rem; flex-shrink: 0;
+    }
+    .step.active { color: var(--text); }
+    .step.active .bullet { border-color: var(--accent); color: var(--accent); }
+    .step.done { color: var(--low); }
+    .step.done .bullet { border-color: var(--low); color: var(--low); }
+    .bar { height: 6px; background: var(--surface); border-radius: 999px; overflow: hidden; margin-top: 16px; }
+    .bar > span { display: block; height: 100%; width: 0; background: var(--color-primary); transition: width .2s; }
+
+    /* KPIs */
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; }
+    .kpi { transition: transform .2s, border-color .2s; }
+    .kpi:hover { transform: translateY(-3px); border-color: var(--accent); }
+    .kpi .label { color: var(--muted); font-size: 0.85rem; }
+    .kpi .value { font-size: 2rem; font-weight: 700; margin-top: 4px; }
+
+    /* Severity distribution */
+    .dist-row { display: grid; grid-template-columns: 90px 1fr 40px; gap: 12px; align-items: center; margin-bottom: 10px; font-size: 0.9rem; }
+    .dist-track { height: 8px; background: var(--surface); border-radius: 999px; overflow: hidden; }
+    .dist-track > span { display: block; height: 100%; border-radius: 999px; transition: width .4s; }
+
+    /* Badges */
+    .sev { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; letter-spacing: .03em; border: 1px solid; }
+    .sev-CRITICAL { color: var(--color-critical); border-color: var(--critical-border); background: var(--critical-surface); }
+    .sev-HIGH { color: var(--color-high); border-color: var(--high-border); background: var(--high-surface); }
+    .sev-MEDIUM { color: var(--color-medium); border-color: var(--medium-border); background: var(--medium-surface); }
+    .sev-LOW { color: var(--color-low); border-color: var(--low-border); background: var(--low-surface); }
+    .sev-PASSED { color: var(--color-success); border-color: var(--success-border); background: var(--success-surface); }
+    .sev-UNKNOWN { color: var(--color-unknown); border-color: var(--unknown-border); background: var(--unknown-surface); }
+
+    /* Toolbar */
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+    .chip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-size: 0.85rem; color: var(--muted); }
+    .chip.active { color: var(--text); border-color: var(--primary); background: var(--color-elevated); }
+    .search, .sort {
+      background: var(--surface); border: 1px solid var(--border); border-radius:var(--radius-lg); padding: 8px 12px;
+    }
+    .search { flex: 1; min-width: 180px; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+    table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { padding: 12px 14px; text-align: right; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--surface); color: var(--muted); font-weight: 600; font-size: 0.82rem; }
+    tbody tr.row { cursor: pointer; transition: background .15s; }
+    tbody tr.row:hover { background: var(--color-elevated); }
+    .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.85rem; direction: ltr; text-align: left; word-break: break-all; }
+    .detail td { background: var(--surface); }
+    .detail-grid { display: grid; gap: 10px; }
+    .detail-grid .k { color: var(--muted); font-size: 0.8rem; }
+    .empty { text-align: center; padding: 40px 20px; color: var(--muted); }
+    .empty .big { font-size: 34px; margin-bottom: 8px; }
+    .risk-resource { border-top: 1px solid var(--border); padding: 16px 0; }
+    .risk-resource:first-child { border-top: 0; padding-top: 0; }
+    .risk-heading { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .risk-score-line { font-size: 1.05rem; font-weight: 600; }
+    .factor-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+    .factor { padding: 12px; border: 1px solid var(--border); border-radius:var(--radius-lg); background: var(--surface); }
+    .factor-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .factor-head strong { line-height: 1.3; }
+    .factor-score { white-space: nowrap; font-weight: 700; color: var(--text); }
+    .factor-explanation { margin-bottom: 10px; }
+    .factor-details { display: grid; gap: 5px; padding-top: 8px; border-top: 1px solid var(--border); }
+    .risk-meta { color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
+    .risk-bilingual { display: grid; gap: 2px; }
+    .risk-ar { direction: rtl; text-align: right; unicode-bidi: plaintext; }
+    #risk-assessments { direction: ltr; text-align: left; }
+    .risk-resource, .risk-heading, .factor-grid, .factor, .factor-head, .factor-details, .why-score { direction: ltr; text-align: left; }
+    .factor-explanation { text-align: start; unicode-bidi: plaintext; line-height: 1.5; }
+    .factor-rule-detail { padding: 8px 0 0 10px; border-left: 2px solid var(--border); }
+    .factor-rule-detail + .factor-rule-detail { margin-top: 6px; }
+    .factor-rule-title { font-weight: 600; color: var(--text); }
+    .factor-rule-description { margin-top: 3px; }
+    .factor-rule-reason { margin-top: 3px; }
+    .factor-hint { margin: -2px 0 10px; }
+    .why-score { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius:var(--radius-lg); background: var(--surface); }
+    .why-score h3 { font-size: .95rem; margin-bottom: 5px; }
+    .distribution-group + .distribution-group { margin-top: 18px; }
+    .distribution-group h3 { font-size: .92rem; margin-bottom: 10px; }
+    .findings-note { margin: -6px 0 14px; }
+    .privacy { font-size: 0.82rem; color: var(--muted); margin-top: 14px; }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 640px) {
+      h1 { font-size: 1.6rem; }
+      .dropzone { padding: 28px 14px; }
+      .container { padding: 16px 12px 40px; }
+      .card { padding: 18px; }
+      .factor-grid { grid-template-columns: minmax(0, 1fr); }
+      .risk-score-line { font-size: .95rem; }
+      .dist-row { grid-template-columns: 76px minmax(50px, 1fr) 32px; gap: 8px; }
+      .toolbar { align-items: stretch; }
+      .search { min-width: 100%; }
+      .sort { flex: 1; min-width: 0; }
+    }
+    @media (min-width: 641px) and (max-width: 960px) {
+      .factor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  
+    /* CloudGuard scan workspace */
+    body { direction:ltr;background:var(--bg); color:var(--text); }
+    .app-shell { min-height:100vh; display:grid; grid-template-columns:250px minmax(0,1fr); }
+    .sidebar { position:sticky; top:0; height:100vh; min-height:600px; display:flex; flex-direction:column; padding:26px 16px 18px; border-right:1px solid var(--color-border-subtle); background:var(--color-sidebar); z-index:5; }
+    .sidebar-brand-row { display:flex; align-items:center; justify-content:space-between; padding:0 8px 34px; }
+    .brand { gap:11px; font-size:1rem; color:var(--text); text-decoration:none; }
+    .brand-mark { width:38px;height:38px;display:grid;place-items:center;border-radius:var(--radius-lg);background:var(--color-primary);box-shadow:none; }
+    .brand-mark svg { width:23px;fill:none;stroke:white;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
+    .brand-name { display:grid;line-height:1.15;letter-spacing:.01em; }
+    .brand-caption { margin-top:5px;color:var(--color-text-muted);font-size:.58rem;font-weight:600;letter-spacing:.14em; }
+    .workspace-label,.step-label { color:var(--color-text-secondary);font-size:.65rem;font-weight:700;letter-spacing:.14em; }
+    .workspace-label { padding:0 12px 12px; }
+    .sidebar-nav { display:grid;gap:5px; }
+    .nav-link { min-height:44px;display:flex;align-items:center;gap:12px;padding:0 12px;border:1px solid transparent;border-radius:var(--radius-lg);color:var(--color-text-secondary);text-decoration:none;font-size:.87rem;transition:background .18s,border-color .18s,color .18s; }
+    .nav-link svg { width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0; }
+    .nav-link:not(.nav-disabled):hover { color:var(--text);background:var(--primary-wash-10); }
+    .nav-link.active,.nav-link.active:hover { color:var(--color-text);background:var(--color-elevated);border-color:var(--color-border);box-shadow:inset 2px 0 var(--color-primary); }
+    .nav-link.active svg { color:var(--color-cyan-light); }
+    .nav-divider { height:1px;background:var(--color-border-subtle);margin:14px 9px; }
+    .nav-disabled { opacity:.42;cursor:not-allowed; }
+    .nav-soon { margin-left:auto;font-size:.8rem;color:var(--color-text-muted); }
+    .sidebar-foot { margin-top:auto;padding:14px 11px 0;border-top:1px solid var(--color-border-subtle); }
+    .health-indicator { display:flex;align-items:center;gap:8px;color:var(--color-text-secondary);font-size:.78rem; }
+    .health-indicator .dot { width:7px;height:7px;box-shadow:none; }
+    .sidebar-footnote { display:block;margin-top:10px;color:var(--color-text-muted);font-size:.7rem; }
+    .sidebar-toggle { display:none; }
+    .app-main { min-width:0; }
+    .topbar { min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:12px clamp(20px,4vw,52px);border-bottom:1px solid var(--color-border-subtle);background:var(--color-sidebar); }
+    .breadcrumb { display:flex;align-items:center;gap:11px;color:var(--color-text-secondary);font-size:.81rem; }
+    .breadcrumb b { color:var(--color-text-muted);font-weight:400; }.breadcrumb strong { color:var(--color-text);font-weight:600; }
+    .topbar-tools { display:flex;align-items:center;gap:16px; }
+    .top-search { width:min(330px,34vw);height:38px;display:flex;align-items:center;gap:9px;padding:0 12px;border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-input); }
+    .top-search svg { width:17px;fill:none;stroke:var(--color-text-muted);stroke-width:1.8;stroke-linecap:round; }
+    .top-search input { width:100%;min-width:0;border:0;outline:0;background:transparent;font-size:.78rem;color:var(--text); }
+    .top-search input::placeholder { color:var(--color-text-muted); }
+    .environment-pill { display:flex;align-items:center;gap:8px;color:var(--color-text-secondary);font-size:.75rem;white-space:nowrap; }
+    .status-dot { width:7px;height:7px;border-radius:50%;background:var(--color-success); }
+    .container { width:100%;max-width:1460px;margin:0 auto;padding:34px clamp(20px,4vw,56px) 56px; }
+    .scan-hero { display:flex;align-items:center;justify-content:space-between;min-height:184px;padding:8px 4px 20px;position:relative;overflow:hidden; }
+    .hero-copy { position:relative;z-index:1;max-width:740px; }
+    .eyebrow { display:flex;align-items:center;gap:9px;color:var(--color-cyan-light);font-size:.68rem;font-weight:700;letter-spacing:.16em;margin-bottom:13px; }
+    .eyebrow-line { height:1px;width:22px;background:var(--color-cyan); }
+    h1 { margin:0 0 8px;font-size:clamp(1.8rem,3vw,2.35rem);letter-spacing:-.035em;line-height:1.2; }
+    .hero-copy p { color:var(--color-text-secondary);font-size:.95rem;max-width:590px; }
+    h2 { font-size:1.02rem;margin:0 0 5px;letter-spacing:-.01em; }
+    .hero-art { width:180px;height:150px;position:relative;display:grid;place-items:center;margin-right:7%;flex-shrink:0; }
+    .hero-art svg { width:76px;position:relative;z-index:1;fill:var(--color-primary);stroke:var(--color-cyan-light);stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;filter:none; }
+    .orbit-one { width:150px;height:68px; }.orbit-two { width:110px;height:132px;transform:rotate(34deg); }
+    .node-one { top:22px;left:40px; }.node-two { right:20px;top:58px; }.node-three { bottom:18px;left:66px; }
+    .scan-layout { display:grid;grid-template-columns:minmax(0,1.55fr) minmax(290px,.85fr);gap:18px;align-items:start; }
+    .panel { min-width:0;padding:22px;border:1px solid var(--color-border);border-radius:var(--radius-lg);background:var(--color-section);box-shadow:0 5px 16px var(--shadow-panel); }
+    .panel-heading,.section-heading { display:flex;align-items:flex-start;justify-content:space-between;gap:14px; }
+    .panel-heading { margin-bottom:20px; }.panel-heading .muted { margin-top:4px; }
+    .panel-index { color:var(--color-text-muted);font-size:1.5rem;font-weight:600;letter-spacing:.08em; }
+    .step-label { display:block;margin-bottom:7px; }
+    .step-label i { display:inline-block;width:18px;height:1px;background:var(--color-border);vertical-align:middle;margin:0 7px; }
+    .dropzone { min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 18px;text-align:center;border:1px dashed var(--color-border);border-radius:var(--radius-lg);background:var(--color-section);cursor:pointer;transition:border-color .15s,background .15s; }
+    .dropzone:hover,.dropzone:focus-visible,.dropzone.drag { border-color:var(--color-cyan);background:var(--color-elevated);transform:none; }
+    .upload-icon { width:54px;height:54px;display:grid;place-items:center;margin-bottom:15px;border:1px solid var(--color-border);border-radius:var(--radius-lg);background:var(--color-elevated); }
+    .upload-icon svg { width:29px;fill:none;stroke:var(--color-cyan-light);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round; }
+    .dropzone h3 { font-size:1rem;font-weight:600; }.browse-copy { margin-top:4px;color:var(--color-text-secondary);font-size:.83rem; }.browse-copy span { color:var(--color-cyan-light);font-weight:600; }
+    .formats { margin-top:17px; }.tag { padding:4px 9px;border-radius:var(--radius-sm);border-color:var(--color-border);background:var(--color-card);color:var(--color-text-secondary);font-size:.7rem; }
+    .upload-limit { margin-top:14px;color:var(--color-text-muted);font-size:.73rem; }.upload-limit strong { color:var(--color-text-secondary);font-weight:600; }
+    .scan-aside { display:grid;gap:18px; }.compact-heading { align-items:center;margin-bottom:14px; }.compact-heading h2 { margin:0; }.compact-heading .step-label { margin-bottom:4px; }
+    .file-state { display:flex;align-items:center;gap:6px;font-size:.61rem;font-weight:700;letter-spacing:.08em;color:var(--color-success); }.file-state i { width:6px;height:6px;border-radius:50%;background:var(--color-success); }
+    .project-empty { min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:1px dashed var(--color-border);border-radius:var(--radius-lg);background:var(--color-card);padding:14px; }.project-empty strong { margin-top:7px;font-size:.82rem; }.project-empty p { margin-top:2px;font-size:.72rem; }
+    .project-icon,.file-icon,.config-mark { width:35px;height:35px;display:grid;place-items:center;border-radius:var(--radius-lg);background:var(--primary-wash-10);color:var(--color-cyan); }
+    .project-icon svg,.file-icon svg,.config-mark svg { width:19px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round; }
+    .file-row { display:flex;align-items:center;gap:11px;margin:0;padding:12px;border:1px solid var(--color-border-subtle);border-radius:var(--radius-lg);background:var(--color-section); }.file-icon { flex-shrink:0; }.file-info { min-width:0;flex:1; }.file-name { color:var(--color-text);font-size:.82rem;overflow-wrap:anywhere; }.file-info .muted { font-size:.72rem; }
+    .icon-button { width:34px;height:34px;display:grid;place-items:center;flex-shrink:0;border:1px solid var(--color-border);border-radius:var(--radius-md);background:transparent;color:var(--color-text-secondary);cursor:pointer; }.icon-button svg { width:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round; }
+    .config-mark { background:var(--color-elevated); }.config-list { display:grid;gap:0; }.config-list>div { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--color-border-subtle);font-size:.76rem; }.config-list>div span { color:var(--color-text-secondary); }.config-list>div strong { color:var(--color-text);font-size:.75rem;font-weight:500;text-align:right; }.config-note { margin-top:12px;color:var(--color-text-muted);font-size:.69rem;line-height:1.5; }
+    .btn { min-height:40px;padding:9px 14px;border-radius:var(--radius-md);border-color:var(--color-border);font-size:.8rem;transition:background-color .15s,border-color .15s,color .15s,transform .15s; }
+    .btn:active:not(:disabled) { transform:translateY(0); }
+    .btn-secondary:hover:not(:disabled),.icon-button:hover { background:var(--color-elevated);border-color:var(--color-cyan);color:var(--color-text); }
+    .btn-primary { background:var(--color-primary);color:var(--color-text);border:1px solid var(--color-primary);box-shadow:none; }.btn-primary:hover:not(:disabled) { background:var(--color-primary-hover);box-shadow:none; }
+    .btn-primary:disabled { background:var(--disabled-surface);border-color:var(--disabled-border);box-shadow:none;opacity:1; }
+    .btn-secondary { background:var(--color-input);color:var(--color-text-secondary); }
+    .start-button { min-width:166px;min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:10px;font-weight:600; }.start-button svg { width:16px;fill:currentColor;stroke:currentColor;stroke-width:1.3;stroke-linejoin:round; }
+    .scan-submit-row { display:flex;justify-content:space-between;align-items:center;gap:18px;margin-top:16px; }.submit-note { display:flex;align-items:center;gap:8px;color:var(--color-text-muted);font-size:.72rem; }.lock-mark svg { width:15px;fill:none;stroke:var(--color-text-muted);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round; }
+    .feature-strip { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:27px;padding:15px 5px;border-top:1px solid var(--color-border-subtle);border-bottom:1px solid var(--color-border-subtle); }
+    .feature-strip>div { display:flex;align-items:center;gap:10px;padding:4px 12px;min-width:0; }.feature-icon { width:32px;height:32px;display:grid;place-items:center;flex-shrink:0;border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-elevated);color:var(--color-cyan); }.feature-icon svg { width:17px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round; }.feature-strip strong,.feature-strip small { display:block; }.feature-strip strong { color:var(--color-text-secondary);font-size:.73rem;font-weight:600; }.feature-strip small { margin-top:2px;color:var(--color-text-muted);font-size:.65rem; }
+    .results-section { display:grid;gap:18px;margin-top:36px;scroll-margin-top:24px; }.results-risk-panel .panel-heading { align-items:center; }.results-risk-panel .panel-heading .muted { max-width:880px; }.completed-mark { flex-shrink:0;padding:5px 9px;border:1px solid var(--success-border);border-radius:var(--radius-pill);color:var(--color-success);background:var(--success-surface);font-size:.6rem;font-weight:700;letter-spacing:.08em; }
+    .kpis { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px; }.kpi { padding:17px 19px;background:var(--color-card); }.kpi .label { color:var(--color-text-secondary);font-size:.72rem; }.kpi .value { margin-top:5px;font-size:1.65rem; }
+    .section { margin-top:0; }.section-heading { align-items:center;margin-bottom:16px; }.section-heading .step-label { margin-bottom:4px; }.section-heading h2 { margin:0; }.results-caption { color:var(--color-text-secondary);font-size:.7rem;text-align:right; }.toolbar { gap:8px; }.chip { background:var(--color-input);font-size:.72rem; }.chip.active { color:var(--color-text);border-color:var(--color-primary);background:var(--primary-wash-15); }.sort { margin-left:auto;min-height:36px;font-size:.75rem; }.findings-note { color:var(--color-text-secondary); }.table-wrap { border-color:var(--color-border);border-radius:var(--radius-lg); }table { min-width:740px;font-size:.8rem; }th,td { text-align:left;padding:11px 12px; }th { background:var(--color-elevated);color:var(--color-text-secondary); }tbody tr.row { background:var(--color-card); }tbody tr.row:hover { background:var(--color-elevated); }.detail td { background:var(--color-card); }
+    .risk-resource { border-color:var(--color-border-subtle); }.factor { border-color:var(--color-border);background:var(--color-card); }.why-score { border-color:var(--color-border);background:var(--color-section); }.privacy { color:var(--color-text-muted); }.error-box { background:var(--critical-surface);color:var(--color-critical); }
+    .progress-panel { margin-top:18px;padding:14px 15px;border:1px solid var(--color-border-subtle);border-radius:var(--radius-lg);background:var(--color-card); }.progress-title { display:flex;justify-content:space-between;gap:12px;color:var(--color-text);font-size:.77rem; }.progress-title span { color:var(--color-text-muted);font-size:.69rem; }.steps { gap:9px;margin-top:13px; }.step { font-size:.76rem; }.step .bullet { width:23px;height:23px; }.bar { margin-top:12px; }.step.active .bullet { animation:none;box-shadow:none; }
+    @media (max-width:1100px) { .scan-layout { grid-template-columns:minmax(0,1.35fr) minmax(270px,.85fr); }.feature-strip { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width:900px) {
+      .app-shell { grid-template-columns:1fr; }.sidebar { position:relative;height:auto;min-height:0;padding:14px 20px;border-right:0;border-bottom:1px solid var(--color-border-subtle); }.sidebar-brand-row { padding:0; }.sidebar-toggle { width:38px;height:36px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-input);cursor:pointer; }.sidebar-toggle span { width:16px;height:1.5px;background:var(--color-text-secondary); }.workspace-label,.sidebar-foot { display:none; }.sidebar-nav { display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:14px; }.sidebar.sidebar-open .sidebar-nav { display:grid; }.nav-link { min-height:40px;padding:0 9px;font-size:.76rem; }.nav-link svg { width:16px;height:16px; }.nav-divider { display:none; }.nav-soon { display:none; }
+      .topbar { padding:11px 22px; }.container { padding-top:25px; }.hero-art { margin-right:3%; }.scan-layout { grid-template-columns:minmax(0,1.25fr) minmax(250px,.9fr); }.panel { padding:18px; }
+    }
+    @media (max-width:640px) {
+      .sidebar { padding:12px 14px; }.sidebar-brand-row { padding:0; }.sidebar-nav { grid-template-columns:repeat(2,minmax(0,1fr)); }.nav-link { min-height:42px; }.topbar { align-items:flex-start;flex-direction:column;gap:10px;padding:12px 16px; }.topbar-tools { width:100%;justify-content:space-between;gap:10px; }.top-search { width:100%;max-width:none; }.environment-pill { font-size:.68rem; }.container { padding:20px 14px 36px; }.scan-hero { min-height:unset;padding:4px 1px 17px; }.hero-copy p { max-width:100%;font-size:.84rem; }.hero-art { width:76px;height:84px;margin:0 -5px 0 0;opacity:.78; }.hero-art svg { width:48px; }.orbit-one { width:75px;height:37px; }.orbit-two { width:54px;height:71px; }.node-one { top:9px;left:12px; }.node-two { right:0;top:30px; }.node-three { bottom:3px;left:29px; }.eyebrow { font-size:.58rem; }.scan-layout { grid-template-columns:1fr;gap:12px; }.panel { padding:16px; }.dropzone { min-height:245px;padding:22px 12px; }.dropzone h3 { font-size:.91rem; }.scan-submit-row { align-items:stretch;flex-direction:column-reverse; }.start-button { width:100%; }.submit-note { align-items:flex-start;line-height:1.45; }.feature-strip { gap:7px;margin-top:20px;padding:12px 0; }.feature-strip>div { padding:5px 3px;gap:7px; }.feature-icon { width:28px;height:28px; }.feature-strip strong { font-size:.66rem; }.feature-strip small { font-size:.58rem; }.results-section { margin-top:25px; }.results-risk-panel .panel-heading { align-items:flex-start;flex-direction:column; }.completed-mark { align-self:flex-start; }.kpis { grid-template-columns:repeat(2,minmax(0,1fr));gap:9px; }.kpi { padding:14px; }.kpi .value { font-size:1.4rem; }.section-heading { align-items:flex-start;flex-wrap:wrap; }.results-caption { text-align:left; }.toolbar { align-items:stretch; }.chip { flex:1 1 auto; }.sort { width:100%;margin-left:0; }.factor-grid { grid-template-columns:1fr; }.risk-score-line { font-size:.87rem; }.dist-row { grid-template-columns:76px minmax(40px,1fr) 32px;gap:8px; }.table-wrap { margin-right:-3px; }.why-score { padding:11px; }
+    }
+  
+    /* Enterprise clarity refinements */
+    
+    .hero-art { width:100px;height:100px;margin-right:4%; }
+    .hero-art svg { width:58px;filter:none; }
+    .hero-orbit,.hero-node { display:none; }
+    .eyebrow { color:var(--color-cyan-light); }.eyebrow-line { background:var(--color-cyan); }
+    .start-button { background:var(--color-primary);border-color:var(--color-primary-hover);box-shadow:none; }
+    .start-button:hover:not(:disabled) { background:var(--color-primary-hover);box-shadow:none; }
+    .feature-strip { border-color:var(--color-border-subtle); }.feature-icon { background:transparent;border-color:var(--color-border); }
+    .kpi:hover { transform:none;border-color:var(--color-border); }
+    .risk-resource { border-color:var(--color-border-subtle); }.factor { background:var(--color-card);border-color:var(--color-border); }.why-score { background:var(--color-section);border-color:var(--color-border); }
+    .finding-description { max-width:420px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere; }
+    .details-cell { white-space:nowrap; }
+    .table-details-toggle { padding:5px 8px;border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-input);color:var(--color-text-secondary);font-size:.68rem;cursor:pointer; }
+    .table-details-toggle:hover { color:var(--color-text);border-color:var(--color-primary-hover); }
+    .technical-details { padding:10px 12px;border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-elevated); }
+    .technical-details summary { color:var(--color-text-secondary);font-size:.78rem;font-weight:600;cursor:pointer; }
+    .technical-details[open] summary { margin-bottom:10px; }
+    .detail-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 14px; }
+    .detail-grid>div { min-width:0;overflow-wrap:anywhere; }
+    .detail-grid .k { margin-bottom:2px; }
+    @media (max-width:640px) {
+      .hero-art { width:62px;height:72px;margin:0;opacity:.9; }.hero-art svg { width:43px; }
+      .table-wrap { overflow:hidden; }
+      table { display:block;width:100%;min-width:0;font-size:.76rem; }
+      thead { display:none; }
+      tbody { display:grid;gap:8px;padding:8px; }
+      tbody tr.row { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:9px;border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-card); }
+      tbody tr.row td { display:grid;grid-template-columns:minmax(74px,38%) minmax(0,1fr);align-items:start;gap:6px;min-width:0;padding:5px 3px;border:0;font-size:.72rem;text-align:left;overflow-wrap:anywhere; }
+      tbody tr.row td::before { content:attr(data-label);color:var(--color-text-secondary);font-family:"Inter",sans-serif;font-size:.62rem;font-weight:600;line-height:1.45; }
+      tbody tr.row .mobile-wide { grid-column:1/-1; }
+      tbody tr.row .finding-description { max-width:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden; }
+      tbody tr.row .details-cell { grid-column:1/-1;display:flex;justify-content:flex-end;padding-top:7px;border-top:1px solid var(--color-border-subtle); }
+      tbody tr.row .details-cell::before { content:none; }
+      tbody tr.detail { display:block; }
+      tbody tr.detail>td { display:block;padding:0;border:0;background:transparent; }
+      tbody tr.detail>td::before { content:none; }
+      .technical-details { padding:10px; }
+      .detail-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
+  
+    /* Compact Scan Files controls */
+    .upload-panel.dropzone { min-height:132px;display:block;padding:16px 18px;border:1px solid var(--color-border-subtle);border-radius:var(--radius-md);background:var(--color-section);text-align:left;cursor:default;transform:none;transition:border-color 120ms,background-color 120ms; }
+    .upload-panel.dropzone:hover,.upload-panel.dropzone.drag { border-color:var(--color-cyan);background:var(--color-elevated);transform:none; }
+    .upload-panel.dropzone:focus-visible,.upload-panel button:focus-visible { outline:2px solid var(--color-cyan);outline-offset:2px; }
+    .upload-choice-row { min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:20px; }
+    .dropzone-copy { min-width:0; }.dropzone-copy h2 { margin:0 0 3px;color:var(--color-text);font-size:1rem;font-weight:600;letter-spacing:0; }
+    .dropzone-copy p { color:var(--color-text-secondary);font-size:.76rem;line-height:1.45; }
+    .upload-actions { display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0; }
+    .choose-file-button { min-width:126px;min-height:38px;padding:7px 15px;border:1px solid var(--color-primary);border-radius:var(--radius-md);background:var(--color-primary);color:var(--color-text);font-size:.8rem;font-weight:600;box-shadow:none; }
+    .choose-file-button:hover:not(:disabled) { background:var(--color-primary-hover);box-shadow:none;transform:none; }
+    .drag-hint { color:var(--color-text-secondary);font-size:.69rem; }
+    .upload-panel .project-empty { min-height:0;margin-top:8px;padding:0;border:0;background:transparent;color:var(--color-text-secondary);text-align:left;font-size:.72rem; }
+    .upload-panel .file-row { min-width:0;display:flex;align-items:center;gap:10px;margin-top:10px;padding:9px 10px;border:1px solid var(--color-border-subtle);border-radius:var(--radius-md);background:var(--color-card); }
+    .upload-panel .file-icon { width:18px;height:18px;display:grid;place-items:center;flex:0 0 18px;background:transparent;color:var(--color-text-secondary); }
+    .upload-panel .file-icon svg { width:17px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round; }
+    .upload-panel .file-info { min-width:0;flex:1; }.upload-panel .file-name { overflow:hidden;color:var(--color-text);font-size:.77rem;text-overflow:ellipsis;white-space:nowrap; }
+    .upload-panel .file-info .muted { margin-top:1px;color:var(--color-text-secondary);font-size:.68rem; }
+    .upload-panel .remove-file-button { width:27px;height:27px;border:0;border-radius:var(--radius-sm);color:var(--color-text-secondary);font-size:1.1rem;line-height:1; }
+    .upload-panel .remove-file-button:hover { background:var(--color-elevated);color:var(--color-text); }
+    .upload-panel .scan-submit-row { display:flex;justify-content:flex-end;margin-top:10px; }
+    .upload-panel .start-button { min-width:124px;min-height:38px;padding:7px 16px;border:1px solid var(--color-primary);border-radius:var(--radius-md);background:var(--color-primary);color:var(--color-text);font-size:.8rem;font-weight:600;box-shadow:none; }
+    .upload-panel .start-button:hover:not(:disabled) { background:var(--color-primary-hover);box-shadow:none;transform:none; }
+    .upload-panel .btn:disabled { opacity:1;border-color:var(--disabled-border);background:var(--disabled-surface);color:var(--color-text-secondary);box-shadow:none;cursor:not-allowed; }
+    .upload-panel .submit-note { margin-top:8px;color:var(--color-text-secondary);font-size:.68rem;line-height:1.4; }
+    .upload-panel .error-box { margin-top:9px;padding:7px 9px;border:1px solid var(--critical-border);border-radius:var(--radius-sm);background:var(--critical-surface);color:var(--color-critical);font-size:.73rem;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+    .upload-panel .progress-panel { margin-top:11px;padding:10px 0 0;border:0;border-top:1px solid var(--color-border-subtle);border-radius:0;background:transparent; }
+    .upload-panel .progress-title { display:block;color:var(--color-text);font-size:.75rem; }
+    .upload-panel .steps { display:flex;align-items:center;gap:9px;margin-top:8px; }
+    .upload-panel .step { display:flex;align-items:center;gap:5px;color:var(--color-text-secondary);font-size:.68rem;white-space:nowrap; }
+    .upload-panel .step .bullet { width:16px;height:16px;border:1px solid var(--color-border);color:var(--color-text-secondary);font-size:.58rem; }
+    .upload-panel .step.active { color:var(--color-text); }.upload-panel .step.active .bullet { border-color:var(--color-cyan);color:var(--color-cyan);box-shadow:none;animation:none; }
+    .upload-panel .step.done { color:var(--color-cyan); }.upload-panel .step.done .bullet { border-color:var(--color-cyan);color:var(--color-cyan); }
+    .upload-panel .step-arrow { color:var(--color-text-muted);font-size:.68rem; }
+    .upload-panel .bar { height:4px;margin-top:8px;background:var(--color-border-subtle);border-radius:3px; }
+    .upload-panel .bar>span { background:var(--color-primary);transition:width 120ms linear; }
+    .results-heading-actions { display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap; }
+    .data-sensitivity-hint { max-width:320px;padding:7px 9px;border:1px solid var(--color-border);border-radius:7px;background:var(--color-section);color:var(--color-text-secondary);font-size:.72rem;line-height:1.4; }
+    
+    .sr-only { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0; }
+    @media (max-width:640px) {
+      .upload-panel.dropzone { min-height:0;padding:15px; }
+      .upload-choice-row { min-height:0;align-items:stretch;flex-direction:column;gap:13px; }
+      .upload-actions { align-items:stretch;width:100%;gap:5px; }
+      .upload-panel .choose-file-button,.upload-panel .start-button { width:100%; }
+      .upload-panel .scan-submit-row { display:block; }
+      .upload-panel .steps { justify-content:space-between;gap:5px; }
+      .upload-panel .step { gap:4px;font-size:.64rem; }
+      .upload-panel .step .bullet { width:15px;height:15px; }
+      .upload-panel .error-box { font-size:.66rem; }
+      .results-heading-actions { justify-content:flex-start; }
+    }
+    @media (max-width:380px) {
+      .upload-panel .error-box { padding:7px 6px;font-size:.61rem;letter-spacing:-.02em; }
+      .upload-panel .steps { gap:3px; }.upload-panel .step { gap:3px;font-size:.61rem; }
+    }
+
+    /* Compact, progressive Scan Results hierarchy */
+    .results-section { gap:14px;margin-top:26px; }
+    .results-risk-panel { padding:20px; }
+    .results-risk-panel .panel-heading { padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--color-border-subtle); }
+    .results-heading h2 { margin:3px 0 5px;font-size:1.12rem;letter-spacing:0; }
+    .results-heading .muted { max-width:760px;font-size:.76rem;line-height:1.5; }
+    .risk-resource { padding:15px 0;border-color:var(--color-border-subtle); }
+    .risk-heading { display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center; }
+    .resource-summary { display:grid;gap:4px;min-width:0; }
+    .resource-name { color:var(--color-text);font-size:.9rem; }
+    .risk-check-count { color:var(--color-text-secondary);font-size:.7rem; }
+    .resource-score { display:grid;grid-template-columns:auto auto;align-items:baseline;justify-content:end;column-gap:5px; }
+    .score-value { color:var(--color-text);font-size:1.8rem;font-weight:700;line-height:1; }
+    .score-denominator { color:var(--color-text-secondary);font-size:.78rem; }
+    .risk-level,.assessment-status { grid-column:span 2;justify-self:end;margin-top:5px;padding:4px 7px;border:1px solid var(--color-border);border-radius:var(--radius-sm);color:var(--color-text);font-size:.64rem;font-weight:700;letter-spacing:.035em; }
+    .level-CRITICAL { color:var(--color-critical);border-color:var(--critical-border);background:var(--critical-surface); }
+    .level-HIGH { color:var(--color-high);border-color:var(--high-border);background:var(--high-surface); }
+    .level-MEDIUM { color:var(--color-medium);border-color:var(--medium-border);background:var(--medium-surface); }
+    .level-LOW { color:var(--color-low);border-color:var(--low-border);background:var(--low-surface); }
+    .level-UNKNOWN,.status-INCOMPLETE { color:var(--color-unknown);border-color:var(--unknown-border);background:var(--unknown-surface); }
+    .status-COMPLETE { color:var(--color-success);border-color:var(--success-border);background:var(--success-surface); }
+    .factor-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px; }
+    .factor { min-width:0;padding:12px 13px;border-radius:var(--radius-md);background:var(--color-card); }
+    .factor-head { align-items:center;margin-bottom:6px; }
+    .factor-head strong { color:var(--color-text);font-size:.8rem; }
+    .factor-score { color:var(--color-cyan-light);font-size:.78rem; }
+    .score-unknown { color:var(--color-text-secondary); }
+    .factor-explanation { margin:0;color:var(--color-text-secondary);font-size:.73rem;line-height:1.45; }
+    .factor-confidence { margin-top:8px;color:var(--color-text-secondary);font-size:.65rem; }
+    .factor-disclosure { margin-top:8px;padding-top:7px;border-top:1px solid var(--color-border); }
+    .factor-disclosure summary,.why-score summary { color:var(--color-cyan-light);font-size:.68rem;font-weight:600;cursor:pointer; }
+    .factor-disclosure summary:focus-visible,.why-score summary:focus-visible,.table-details-toggle:focus-visible,.chip:focus-visible,.sort:focus-visible { outline:2px solid var(--color-cyan);outline-offset:2px; }
+    .factor-details { gap:7px;padding-top:8px;border:0; }
+    .factor-detail-line { display:grid;grid-template-columns:minmax(94px,auto) minmax(0,1fr);gap:8px;align-items:start; }
+    .detail-label { color:var(--color-text-secondary);font-size:.65rem;font-weight:600; }
+    .factor-rule-list { display:grid;gap:6px;padding-top:7px;border-top:1px solid var(--color-border); }
+    .factor-rule-detail { padding:7px 0 0 9px;border-left:2px solid var(--color-border); }
+    .factor-rule-title { font-size:.69rem; }
+    .factor-rule-description,.factor-rule-reason { font-size:.68rem; }
+    .effective-state .risk-meta { color:var(--medium-text);font-weight:700; }
+    .key-finding { margin-top:11px;padding:11px 12px;border-left:2px solid var(--color-cyan);background:var(--color-card); }
+    .key-finding-heading { display:flex;justify-content:space-between;gap:10px;align-items:center; }
+    .key-finding-title { margin:6px 0 4px;color:var(--color-text);font-size:.75rem;line-height:1.45; }
+    .key-finding .risk-meta { font-size:.68rem; }
+    .assessment-foot { display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:12px;align-items:start;margin-top:11px; }
+    .unknown-summary { margin:0;color:var(--color-text-secondary);font-size:.69rem;line-height:1.5; }
+    .why-score { margin:0;padding:0;border:0;border-radius:0;background:transparent; }
+    .why-score p { margin:7px 0 0;line-height:1.5; }
+    .methodology-note { color:var(--color-text-secondary); }
+    .table-wrap { overflow-x:auto; }
+    table { min-width:900px;font-size:.75rem; }
+    th,td { padding:9px 10px; }
+    .status-cell .badge { color:var(--color-critical);border-color:var(--critical-border);background:var(--critical-surface); }
+    .findings-note { font-size:.72rem; }
+    @media (max-width:900px) {
+      .results-risk-panel { padding:17px; }
+      .assessment-foot { grid-template-columns:1fr;gap:7px; }
+    }
+    @media (max-width:640px) {
+      .results-section { gap:11px;margin-top:20px; }
+      .results-risk-panel { padding:14px; }
+      .results-risk-panel .panel-heading { gap:10px;padding-bottom:12px;margin-bottom:10px; }
+      .risk-heading { grid-template-columns:1fr;align-items:start; }
+      .resource-score { grid-template-columns:auto auto 1fr;justify-content:start;gap:6px; }
+      .score-value { font-size:1.55rem; }
+      .risk-level,.assessment-status { grid-column:auto;justify-self:start;margin-top:0; }
+      .factor-grid { grid-template-columns:1fr;gap:8px; }
+      .assessment-foot { grid-template-columns:1fr; }
+      .key-finding { padding:9px 10px; }
+      .factor-detail-line { grid-template-columns:1fr;gap:2px; }
+      table { min-width:0; }
+      tbody tr.row { grid-template-columns:minmax(0,1fr);gap:0;padding:8px; }
+      tbody tr.row td { grid-template-columns:minmax(96px,34%) minmax(0,1fr); }
+      tbody tr.row td.mobile-wide { grid-column:1; }
+      tbody tr.row .details-cell { grid-column:1; }
+    }
+
+    /* Findings table: compact, six-column desktop layout with a stacked mobile view. */
+    #findings-panel .findings-note { margin:0 0 12px;color:var(--color-text-secondary);font-size:.76rem;line-height:1.5; }
+    #findings-panel .findings-controls { display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:12px; }
+    #findings-panel .priority-filter-group { display:grid;gap:6px;min-width:0; }
+    #findings-panel .toolbar { display:flex;align-items:center;gap:8px; }
+    #findings-panel .filter-label,#findings-panel .sort-label { color:var(--color-text-secondary);font-size:.72rem;font-weight:600;white-space:nowrap; }
+    #findings-panel .sort-control { display:grid;grid-template-columns:auto minmax(130px,180px);align-items:center;gap:8px; }
+    #findings-panel .sort { width:100%;margin-left:0; }
+    #findings-panel .findings-table-wrap { overflow-x:auto;border:1px solid #1f2c47;border-radius:10px; }
+    #findings-panel .findings-table { width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:.8rem; }
+    #findings-panel .findings-table th { padding:10px 12px;background:transparent;color:#8b98b5;font-size:.7rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase; }
+    #findings-panel .findings-table td { padding:10px 12px;border-top:1px solid #1f2c47;text-align:left;vertical-align:middle; }
+    #findings-panel .findings-table th:nth-child(1) { width:15%; }
+    #findings-panel .findings-table th:nth-child(2) { width:19%; }
+    #findings-panel .findings-table th:nth-child(3) { width:38%; }
+    #findings-panel .findings-table th:nth-child(4) { width:9%; }
+    #findings-panel .findings-table th:nth-child(5) { width:10%; }
+    #findings-panel .findings-table th:nth-child(6) { width:9%; }
+    #findings-panel .findings-table tbody tr.row { background:transparent; }
+    #findings-panel .findings-table tbody tr.row:hover { background:#101a2e; }
+    #findings-panel .findings-table .rule-title { display:block;color:var(--color-text);font-weight:500;line-height:1.45;overflow-wrap:anywhere; }
+    #findings-panel .findings-table .rule-id { display:block;margin-top:2px;color:var(--color-text-secondary);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.69rem;overflow-wrap:anywhere; }
+    #findings-panel .findings-table .line-cell { color:var(--color-text-secondary);font-family:ui-monospace,Menlo,Consolas,monospace; }
+    #findings-panel .findings-table .status-cell { color:var(--color-text-secondary);font-size:.75rem;font-weight:500; }
+    #findings-panel .findings-table .sev { padding:3px 7px;border-radius:6px;font-size:.72rem;font-weight:600; }
+    #findings-panel .findings-table .details-cell { white-space:nowrap; }
+    #findings-panel .findings-table .table-details-toggle { padding:3px 0;border:0;background:transparent;color:var(--color-cyan);font-size:.76rem;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer; }
+    #findings-panel .findings-table .table-details-toggle:hover { color:var(--color-text); }
+    #findings-panel .findings-table .table-details-toggle:focus-visible { outline:2px solid #38BDF8;outline-offset:3px;border-radius:2px; }
+    #findings-panel .findings-table tbody tr.detail>td { padding:9px 12px 12px;background:transparent; }
+    #findings-panel .technical-details { background:var(--color-elevated); }
+    #findings-panel .detail-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    #findings-panel .findings-table .empty-cell { padding:18px;text-align:center;color:var(--color-text-secondary); }
+    @media (min-width:641px) and (max-width:900px) {
+      #findings-panel .findings-table th:nth-child(4),#findings-panel .findings-table td[data-label="Line"] { display:none; }
+      #findings-panel .findings-table th:nth-child(3) { width:47%; }
+    }
+    @media (max-width:640px) {
+      #findings-panel .section-heading { margin-bottom:10px; }
+      #findings-panel .findings-controls { align-items:stretch;flex-direction:column;gap:10px; }
+      #findings-panel .priority-filter-group { gap:5px; }
+      #findings-panel .toolbar { align-items:center; }
+      #findings-panel .chip { flex:1 1 16%;padding:7px 5px;font-size:.68rem; }
+      #findings-panel .sort-control { grid-template-columns:auto minmax(0,1fr); }
+      #findings-panel .findings-table-wrap { overflow:hidden; }
+      #findings-panel .findings-table { display:block;width:100%; }
+      #findings-panel .findings-table thead { display:none; }
+      #findings-panel .findings-table tbody { display:grid;gap:0;padding:0; }
+      #findings-panel .findings-table tbody tr.row { display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;padding:10px 12px;border-bottom:1px solid #1f2c47;border-radius:0;background:transparent; }
+      #findings-panel .findings-table tbody tr.row:last-of-type { border-bottom:0; }
+      #findings-panel .findings-table tbody tr.row td { display:block;min-width:0;padding:3px 2px;border:0;font-size:.74rem; }
+      #findings-panel .findings-table td[data-label="Rule"] { grid-column:1/-1;grid-row:1;padding-bottom:8px; }
+      #findings-panel .findings-table td[data-label="Severity"] { grid-column:1/4;grid-row:2; }
+      #findings-panel .findings-table td[data-label="CloudGuard priority"] { grid-column:4/-1;grid-row:2; }
+      #findings-panel .findings-table td[data-label="Line"] { grid-column:1/3;grid-row:3;color:var(--color-text-secondary);font-family:inherit;font-size:.7rem; }
+      #findings-panel .findings-table td[data-label="Status"] { grid-column:3/5;grid-row:3;color:var(--color-text-secondary);font-size:.7rem; }
+      #findings-panel .findings-table td[data-label="Details"] { grid-column:5/-1;grid-row:3;text-align:right; }
+      #findings-panel .findings-table tbody tr.detail { display:block;padding:0;border:0; }
+      #findings-panel .findings-table tbody tr.detail>td { display:block;padding:8px; }
+      #findings-panel .detail-grid { grid-template-columns:1fr; }
+      #findings-panel .findings-table .empty-cell { display:block; }
+      #findings-panel .findings-table .empty-cell .big { display:none; }
+      #findings-panel .privacy { margin-bottom:0;line-height:1.5; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand-row">
+      <a class="brand" href="#page-top" aria-label="CloudGuard dashboard">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 19 6v5c0 4.8-2.9 8-7 10-4.1-2-7-5.2-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+        <span class="brand-name">CloudGuard<span class="brand-caption">CLOUD SECURITY</span></span>
+      </a>
+      <button class="sidebar-toggle" id="sidebar-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false"><span></span><span></span><span></span></button>
+    </div>
+    <div class="workspace-label">WORKSPACE</div>
+    <nav class="sidebar-nav" aria-label="Main navigation">
+      <a class="nav-link" href="#page-top"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg><span>Dashboard</span></a>
+      <a class="nav-link active" href="#new-scan" aria-current="page"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 17v3h14v-3"/></svg><span>New Scan</span></a>
+      <a class="nav-link nav-disabled" id="nav-results" href="#results-section" aria-disabled="true" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M4 19V5"/><path d="M4 19h16"/><path d="m7 15 4-4 3 2 5-6"/></svg><span>Scan Results</span></a>
+      <a class="nav-link nav-disabled" id="nav-findings" href="#findings-panel" aria-disabled="true" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h10"/><circle cx="18" cy="18" r="3"/></svg><span>Findings</span></a>
+      <div class="nav-divider"></div>
+      <span class="nav-link nav-disabled" aria-disabled="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><span>Reports</span><span class="nav-soon">—</span></span>
+      <span class="nav-link nav-disabled" aria-disabled="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1.9-1.2 2.1-1.4-.5a8 8 0 0 1-1.5.9l-.3 1.5h-2.4l-.3-1.5a8 8 0 0 1-1.5-.9l-1.4.5-1.2-2.1 1.1-.9a7 7 0 0 1 0-1.8l-1.1-.9 1.2-2.1 1.4.5a8 8 0 0 1 1.5-.9l.3-1.5h2.4l.3 1.5a8 8 0 0 1 1.5.9l1.4-.5 1.2 2.1-1.1.9a7 7 0 0 1-.1 1.7Z"/></svg><span>Settings</span><span class="nav-soon">—</span></span>
+    </nav>
+    <div class="sidebar-foot">
+      <span class="health-indicator"><i class="dot" id="health-dot"></i><span id="health-text">Checking service...</span></span>
+    </div>
+  </aside>
+
+  <div class="app-main">
+    <header class="topbar" id="page-top">
+      <div class="breadcrumb"><span>Workspace</span><b>/</b><strong>New Security Scan</strong></div>
+      <div class="topbar-tools">
+        <label class="top-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input id="search" type="search" placeholder="Search findings by rule, file, or resource" aria-label="Search findings by rule, file, or resource"></label>
+        <span class="environment-pill"><i class="status-dot"></i>Checkov scan</span>
+      </div>
+    </header>
+
+    <main class="container">
+      <section id="new-scan" class="scan-page" aria-labelledby="page-title">
+        <div class="scan-hero">
+          <div class="hero-copy">
+            <div class="eyebrow"><span class="eyebrow-line"></span> INFRASTRUCTURE SECURITY</div>
+            <h1 id="page-title">New Security Scan</h1>
+            <p>Upload your project and analyze it for security vulnerabilities using Checkov.</p>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <span class="hero-orbit orbit-one"></span><span class="hero-orbit orbit-two"></span>
+            <span class="hero-node node-one"></span><span class="hero-node node-two"></span><span class="hero-node node-three"></span>
+            <svg viewBox="0 0 96 96"><path d="M48 10 76 21v22c0 19-11.5 32-28 41C31.5 75 20 62 20 43V21l28-11Z"/><path d="m36 47 8 8 17-18"/><path d="M13 67h12M71 30h12"/></svg>
+          </div>
+        </div>
+
+        <div class="scan-layout">
+          <section class="panel upload-panel dropzone" id="dropzone" tabindex="0" role="group" aria-label="Scan a file. Choose a file or drag and drop it here." aria-labelledby="upload-title">
+            <div class="upload-choice-row">
+              <div class="dropzone-copy">
+                <h2 id="upload-title">Scan a file</h2>
+                <p>Supported: .tf, .json, .yaml, .yml, Dockerfile &#183; Max 1 MB</p>
+              </div>
+              <div class="upload-actions">
+                <button class="btn btn-primary choose-file-button" id="choose-file-btn" type="button">Choose file</button>
+                <span class="drag-hint">Drag &amp; drop</span>
+              </div>
+            </div>
+            <input type="file" id="file-input" class="hidden" accept=".tf,.json,.yaml,.yml,Dockerfile">
+            <span class="sr-only" id="file-state-label" aria-live="polite">AWAITING FILE</span>
+            <div class="project-empty" id="project-empty">No file selected</div>
+            <div class="file-row hidden" id="file-row">
+              <span class="file-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></span>
+              <div class="file-info"><div class="file-name" id="file-name"></div><div class="muted" id="file-size"></div></div>
+              <button class="icon-button remove-file-button" id="clear-btn" type="button" aria-label="Remove selected file" title="Remove selected file">&times;</button>
+            </div>
+            <div class="error-box" id="error-box" role="alert" aria-live="assertive"></div>
+            <div class="scan-submit-row">
+              <button class="btn btn-primary start-button" id="scan-btn" type="button" disabled>Start scan</button>
+            </div>
+            <p class="submit-note">Your file is not stored. Results show file name and line number only.</p>
+            <div class="progress-panel hidden" id="progress-section" role="status" aria-live="polite">
+              <div class="progress-title"><strong id="progress-label">Uploading file&hellip;</strong></div>
+              <div class="steps" aria-hidden="true">
+                <div class="step" data-step="upload"><span class="bullet">1</span><span>Upload</span></div>
+                <span class="step-arrow">&rarr;</span>
+                <div class="step" data-step="scan"><span class="bullet">2</span><span>Analyze</span></div>
+                <span class="step-arrow">&rarr;</span>
+                <div class="step" data-step="render"><span class="bullet">3</span><span>Results</span></div>
+              </div>
+              <div class="bar" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="upload-bar"></span></div>
+            </div>
+          </section>
+
+          <aside class="scan-aside">
+            <section class="panel config-panel" aria-labelledby="config-title">
+              <div class="panel-heading compact-heading"><div><span class="step-label">SCAN PROFILE</span><h2 id="config-title">Scan Configuration</h2></div><span class="config-mark"><svg viewBox="0 0 24 24"><path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4m12.8 12.8 1.4 1.4M3 12h2m14 0h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/><circle cx="12" cy="12" r="5"/></svg></span></div>
+              <div class="config-list">
+                <div><span>Scanner</span><strong>Checkov</strong></div>
+                <div><span>Policy set</span><strong>Checkov defaults</strong></div>
+                <div><span>Input detection</span><strong>Automatic</strong></div>
+                <div><span>Result format</span><strong>JSON response</strong></div>
+              </div>
+              <p class="config-note">The current scanner uses its built-in defaults. No additional scan options are configured in this app.</p>
+            </section>
+          </aside>
+        </div>        <div class="feature-strip" aria-label="Scanner features">
+          <div><span class="feature-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span><strong>Focused analysis</strong><small>Checkov-powered scanning</small></span></div>
+          <div><span class="feature-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/></svg></span><span><strong>IaC findings</strong><small>Configuration rule results</small></span></div>
+          <div><span class="feature-icon"><svg viewBox="0 0 24 24"><path d="M4 18V6m0 12h16M7 15l4-4 3 2 5-6"/></svg></span><span><strong>Contextual insights</strong><small>Resource-level risk assessment</small></span></div>
+          <div><span class="feature-icon"><svg viewBox="0 0 24 24"><path d="M12 3 19 6v5c0 4.8-2.9 8-7 10-4.1-2-7-5.2-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg></span><span><strong>Security focused</strong><small>Clear, evidence-based results</small></span></div>
+        </div>
+      </section>
+
+      <section class="results-section hidden" id="results-section" aria-labelledby="results-title">
+        <div class="panel results-risk-panel">
+          <div class="panel-heading results-heading"><div><span class="step-label">COMPLETED SCAN</span><h2 id="results-title">Scan results</h2><p class="muted">CloudGuard contextual risk is calculated separately from Checkov-reported severity. Configuration evidence does not verify effective AWS access or an attack.</p></div><div class="results-heading-actions"><span class="data-sensitivity-hint hidden" id="data-sensitivity-action">Data classification is not currently evaluated by this scanner.</span><span class="completed-mark" id="scan-completed-mark">SCAN COMPLETE</span></div></div>
+          <div id="risk-assessments" class="section"></div>
+        </div>
+        <div class="kpis">
+          <div class="panel kpi"><div class="label">Checkov failed checks</div><div class="value" id="kpi-failed">0</div></div>
+          <div class="panel kpi"><div class="label">Checkov passed checks</div><div class="value" id="kpi-passed">0</div></div>
+          <div class="panel kpi"><div class="label">Checkov-reported Critical + High findings</div><div class="value" id="kpi-high">0</div></div>
+          <div class="panel kpi"><div class="label">Checkov pass rate</div><div class="value" id="kpi-score">0%</div></div>
+        </div>
+        <section class="panel section" id="distribution-panel">
+          <div class="section-heading"><div><span class="step-label">SEVERITY OVERVIEW</span><h2>Severity and fallback priority</h2></div><button class="btn btn-secondary" id="new-scan-btn" type="button">New scan</button></div>
+          <div id="distribution"></div>
+        </section>
+        <section class="panel section" id="findings-panel" aria-labelledby="findings-heading">
+          <div class="section-heading"><div><span class="step-label">RULE RESULTS</span><h2 id="findings-heading">Findings</h2></div></div>
+          <p class="muted findings-note">Severity comes from Checkov. Priority is a CloudGuard fallback when Checkov does not report severity.</p>
+          <div class="findings-controls">
+            <div class="priority-filter-group"><span class="filter-label">Priority</span><div class="toolbar priority-toolbar">
+              <button class="chip active" data-filter="ALL">All</button><button class="chip" data-filter="CRITICAL">Critical</button><button class="chip" data-filter="HIGH">High</button><button class="chip" data-filter="MEDIUM">Medium</button><button class="chip" data-filter="LOW">Low</button>
+            </div></div>
+            <div class="sort-control"><label class="sort-label" for="sort">Sort by</label><select class="sort" id="sort" aria-label="Sort findings"><option value="severity">Priority</option><option value="file">File</option><option value="rule">Rule</option></select></div>
+          </div>
+          <div class="table-wrap findings-table-wrap"><table class="findings-table"><thead><tr><th scope="col">Severity</th><th scope="col">CloudGuard priority</th><th scope="col">Rule</th><th scope="col">Line</th><th scope="col">Status</th><th scope="col">Details</th></tr></thead><tbody id="findings-body"></tbody></table></div>
+          <p class="privacy">File contents are not displayed or stored. Finding details show only the security rule, evidence, and recommendation.</p>
+        </section>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+  const ALLOWED_EXT = [".tf", ".json", ".yaml", ".yml", "dockerfile"];
+  const MAX_SIZE = 1024 * 1024;
+  const SEV_ORDER = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3, UNKNOWN: 4 };
+  const SEV_COLOR = {
+    CRITICAL: "var(--critical)", HIGH: "var(--high)", MEDIUM: "var(--medium)",
+    LOW: "var(--color-low)", PASSED: "var(--success)", UNKNOWN: "var(--unknown)"
+  };
+
+  const $ = (id) => document.getElementById(id);
+  let selectedFile = null;
+  let findings = [];
+  let summary = null;
+  let riskAssessments = [];
+  let filter = "ALL";
+  let expandedId = null;
+  let scanInProgress = false;
+
+  // إنشاء العناصر بـ textContent لتجنب تنفيذ أي كود قادم من الملف
+  function el(tag, props = {}, children = []) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === "class") node.className = v;
+      else if (k === "text") node.textContent = v;
+      else node.setAttribute(k, v);
+    }
+    for (const c of children) node.appendChild(c);
+    return node;
+  }
+
+  function sevBadge(sev) {
+    const s = SEV_ORDER[sev] !== undefined ? sev : "UNKNOWN";
+    return el("span", { class: `sev sev-${s}`, text: s });
+  }
+
+  function reportedBadge(sev, missingLabel) {
+    if (!sev) return el("span", { class: "sev sev-UNKNOWN", text: missingLabel });
+    return el("span", {
+      class: `sev sev-${SEV_ORDER[sev] !== undefined ? sev : "UNKNOWN"}`,
+      text: sev
+    });
+  }
+
+  $("sidebar-toggle").addEventListener("click", () => {
+    const open = $("sidebar").classList.toggle("sidebar-open");
+    $("sidebar-toggle").setAttribute("aria-expanded", String(open));
+  });
+  $("sidebar").querySelector(".sidebar-nav").addEventListener("click", (event) => {
+    const link = event.target.closest("a.nav-link");
+    if (!link || link.classList.contains("nav-disabled")) return;
+      document.querySelectorAll(".sidebar-nav a").forEach((item) => {
+        item.classList.toggle("active", item === link);
+        if (item === link) item.setAttribute("aria-current", "page");
+        else item.removeAttribute("aria-current");
+      });
+      $("sidebar").classList.remove("sidebar-open");
+      $("sidebar-toggle").setAttribute("aria-expanded", "false");
+  });
+
+  function setResultNavigation(enabled) {
+    ["nav-results", "nav-findings"].forEach((id) => {
+      const link = $(id);
+      link.classList.toggle("nav-disabled", !enabled);
+      link.setAttribute("aria-disabled", String(!enabled));
+      link.tabIndex = enabled ? 0 : -1;
+    });
+  }
+
+  function showError(msg) {
+    const box = $("error-box");
+    box.textContent = msg;
+    box.classList.add("show");
+  }
+  function hideError() { $("error-box").classList.remove("show"); }
+
+  // ===== Health check =====
+  fetch("/health").then(r => r.ok ? r.json() : Promise.reject())
+    .then(() => { $("health-text").textContent = ""; })
+    .catch(() => {
+      $("health-dot").classList.add("off");
+      $("health-text").textContent = "الخدمة غير متاحة";
+    });
+
+  // ===== File selection & validation =====
+  function validate(file) {
+    const name = file.name.toLowerCase();
+    const ok = ALLOWED_EXT.some(ext => name.endsWith(ext));
+    if (!ok) return "Unsupported file type. Use .tf, .json, .yaml, .yml or Dockerfile.";
+    if (file.size === 0) return "This file is empty.";
+    if (file.size > MAX_SIZE) return "File is larger than 1 MB. Reduce its size and try again.";
+    return null;
+  }
+
+  function setFile(file) {
+    hideError();
+    const err = validate(file);
+    if (err) { clearFile(); showError(err); return; }
+    selectedFile = file;
+    $("file-name").textContent = file.name;
+    $("file-name").title = file.name;
+    $("file-size").textContent = (file.size / 1024).toFixed(1) + " KB";
+    $("file-row").classList.remove("hidden");
+    $("project-empty").classList.add("hidden");
+    $("file-state-label").textContent = "FILE READY";
+    $("scan-btn").disabled = false;
+  }
+
+  function clearFile() {
+    selectedFile = null;
+    $("file-input").value = "";
+    $("file-row").classList.add("hidden");
+    $("project-empty").classList.remove("hidden");
+    $("file-state-label").textContent = "AWAITING FILE";
+    $("scan-btn").disabled = true;
+  }
+
+  const dz = $("dropzone");
+  dz.addEventListener("click", (e) => {
+    if (e.target.closest("button")) return;
+    if (e.target.closest(".file-row, .scan-submit-row, .progress-panel")) return;
+    $("file-input").click();
+  });
+  dz.addEventListener("keydown", (e) => {
+    if (e.target === dz && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); $("file-input").click(); }
+  });
+  $("choose-file-btn").addEventListener("click", (e) => { e.stopPropagation(); $("file-input").click(); });
+  $("file-input").addEventListener("change", (e) => { if (e.target.files[0]) setFile(e.target.files[0]); });
+  ["dragenter", "dragover"].forEach(evt => dz.addEventListener(evt, (e) => {
+    e.preventDefault(); dz.classList.add("drag");
+  }));
+  ["dragleave", "drop"].forEach(evt => dz.addEventListener(evt, (e) => {
+    e.preventDefault(); dz.classList.remove("drag");
+  }));
+  dz.addEventListener("drop", (e) => {
+    if (e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]);
+  });
+  $("clear-btn").addEventListener("click", () => { clearFile(); hideError(); });
+
+  // ===== Scanning (حالات مرتبطة بالطلب الحقيقي) =====
+  function setStep(step) {
+    const order = ["upload", "scan", "render"];
+    const idx = order.indexOf(step);
+    const labels = {
+      upload: "Uploading file\u2026",
+      scan: "Analyzing with Checkov\u2026",
+      render: "Preparing results\u2026"
+    };
+    $("progress-label").textContent = labels[step] || "Working...";
+    document.querySelectorAll(".step").forEach((s) => {
+      const i = order.indexOf(s.dataset.step);
+      s.classList.toggle("done", i < idx);
+      s.classList.toggle("active", i === idx);
+      s.querySelector(".bullet").textContent = i < idx ? "✓" : String(i + 1);
+    });
+  }
+
+  function scan() {
+    if (!selectedFile || scanInProgress) return;
+    scanInProgress = true;
+    hideError();
+    $("scan-btn").disabled = true;
+    $("progress-section").classList.remove("hidden");
+    $("upload-bar").style.width = "0%";
+    $("upload-bar").parentElement.setAttribute("aria-valuenow", "0");
+    setStep("upload");
+
+    const fd = new FormData();
+    fd.append("file", selectedFile);
+
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/scan");
+
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) {
+        const percent = Math.round((e.loaded / e.total) * 100);
+        $("upload-bar").style.width = percent + "%";
+        $("upload-bar").parentElement.setAttribute("aria-valuenow", String(percent));
+      }
+    };
+    xhr.upload.onload = () => {
+      $("upload-bar").style.width = "100%";
+      $("upload-bar").parentElement.setAttribute("aria-valuenow", "100");
+      setStep("scan");
+    };
+
+    function failureMessage(status, detail) {
+      if (status === 413) return "File is larger than 1 MB. Reduce its size and try again.";
+      if (status === 504) return "Scan took too long. Try a smaller file.";
+      if (status >= 500) return "Scan failed. Try again.";
+      if (typeof detail === "string" && detail.trim().length <= 120 && !/[\r\n]|[ØÙÃ]/.test(detail)) {
+        return detail.trim();
+      }
+      return "Scan failed. Try again.";
+    }
+
+    xhr.onload = () => {
+      let data = null;
+      try { data = JSON.parse(xhr.responseText); } catch (_) {}
+      if (xhr.status >= 200 && xhr.status < 300 && data) {
+        setStep("render");
+        setTimeout(() => { scanInProgress = false; showResults(data); }, 200);
+      } else {
+        scanInProgress = false;
+        $("progress-section").classList.add("hidden");
+        $("scan-btn").disabled = false;
+        showError(failureMessage(xhr.status, data && data.detail));
+      }
+    };
+
+    xhr.onerror = () => {
+      scanInProgress = false;
+      $("progress-section").classList.add("hidden");
+      $("scan-btn").disabled = false;
+      showError("Cannot reach the server. Check that the service is running.");
+    };
+
+    xhr.send(fd);
+  }
+
+  $("scan-btn").addEventListener("click", scan);
+
+  // ===== Results =====
+  function showResults(data) {
+    findings = data.findings || [];
+    summary = data.summary || { total_failed: 0, total_passed: 0, by_severity: {} };
+    riskAssessments = data.risk_assessments || [];
+    const sensitivityUnknown = riskAssessments.some((assessment) => {
+      const sensitivity = assessment.factors && assessment.factors.data_sensitivity;
+      return !sensitivity || sensitivity.value === null || sensitivity.value === undefined || sensitivity.value === "UNKNOWN";
+    });
+    $("data-sensitivity-action").classList.toggle("hidden", !sensitivityUnknown);
+    $("progress-section").classList.add("hidden");
+    $("results-section").classList.remove("hidden");
+    setResultNavigation(true);
+
+    const failed = summary.total_failed;
+    const passed = summary.total_passed;
+    const reportedSeverity = summary.checkov_by_severity || {};
+    const high = (reportedSeverity.CRITICAL || 0) + (reportedSeverity.HIGH || 0);
+    const total = failed + passed;
+
+    $("kpi-failed").textContent = failed;
+    $("kpi-passed").textContent = passed;
+    $("kpi-high").textContent = high;
+    $("kpi-score").textContent = total ? Math.round((passed / total) * 100) + "%" : "—";
+
+    renderDistribution();
+    renderRiskAssessments();
+    renderTable();
+    $("results-section").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function renderRiskAssessments() {
+    const wrap = $("risk-assessments");
+    wrap.textContent = "";
+    if (!riskAssessments.length) {
+      wrap.appendChild(el("p", { class: "muted", text: "No resources with failed checks were available for contextual assessment." }));
+      return;
+    }
+    riskAssessments.forEach((assessment) => {
+      const level = assessment.level || "UNKNOWN";
+      const resourceFindings = findings.filter((finding) => finding.resource === assessment.resource);
+      const title = el("div", { class: "risk-heading" }, [
+        el("div", { class: "resource-summary" }, [
+          el("span", { class: "step-label", text: assessment.resource_scope === "file" ? "FILE-LEVEL ASSESSMENT" : "SCANNED RESOURCE" }),
+          el("strong", { class: "mono resource-name", text: assessment.resource || "Unresolved resource" }),
+          el("span", { class: "risk-check-count", text: `${resourceFindings.length} failed Checkov ${resourceFindings.length === 1 ? "check" : "checks"}` })
+        ]),
+        el("div", { class: "resource-score" }, [
+          el("span", { class: "score-value", text: `${assessment.score ?? "UNKNOWN"}` }),
+          el("span", { class: "score-denominator", text: "/ 100" }),
+          el("span", { class: `risk-level level-${level}`, text: `CloudGuard ${level}` }),
+          el("span", { class: `assessment-status status-${assessment.status || "UNKNOWN"}`, text: `Assessment ${assessment.status || "UNKNOWN"}` })
+        ])
+      ]);
+      const factorGrid = el("div", { class: "factor-grid" });
+      const factorNames = ["exposure", "impact", "exploitability", "data_sensitivity"];
+      const factorLabels = {
+        exposure: "Exposure",
+        impact: "Impact",
+        exploitability: "Exploitability",
+        data_sensitivity: "Data Sensitivity"
+      };
+      const factors = assessment.factors || {};
+      factorNames.forEach((name) => {
+        const factor = factors[name] || {};
+        const value = factor.value === null || factor.value === undefined ? "UNKNOWN" : `${factor.value} / 3`;
+        const contributingRules = factor.contributing_rules || [];
+        const ratingEvidence = (factor.rule_details || []).find((rule) => rule.rule_id === factor.rating_source_rule);
+        const evidenceSummary = name === "data_sensitivity" && value === "UNKNOWN"
+          ? "Data classification was not evaluated or was unavailable."
+          : (ratingEvidence?.evidence_description || factor.evidence || "No evidence available.");
+        const shortExplanation = factor.reason || "No explanation available.";
+        const detailsChildren = [
+          el("div", { class: "factor-detail-line" }, [el("span", { class: "detail-label", text: "Evidence" }), el("span", { class: "risk-meta", dir: "auto", text: evidenceSummary })]),
+          el("div", { class: "factor-detail-line" }, [el("span", { class: "detail-label", text: "Rating source" }), el("span", { class: "risk-meta mono", text: factor.rating_source_rule || factor.source || "UNKNOWN" })]),
+          el("div", { class: "factor-detail-line" }, [el("span", { class: "detail-label", text: "Contributing rules" }), el("span", { class: "risk-meta", text: contributingRules.length ? contributingRules.join(", ") : "None" })]),
+          el("div", { class: "factor-detail-line" }, [el("span", { class: "detail-label", text: "Evidence confidence" }), el("span", { class: "risk-meta", text: factor.confidence || "UNKNOWN" })]),
+          el("div", { class: "factor-detail-line" }, [el("span", { class: "detail-label", text: "Source" }), el("span", { class: "risk-meta", text: factor.source || "UNKNOWN" })])
+        ];
+        if (name === "exposure") {
+          detailsChildren.push(el("div", { class: "factor-detail-line effective-state" }, [el("span", { class: "detail-label", text: "Effective AWS accessibility" }), el("span", { class: "risk-meta", text: (factor.effective_state || "NOT_EVALUATED").replaceAll("_", " ") })]));
+          detailsChildren.push(el("p", { class: "risk-meta", text: "Evidence confidence describes the detected IaC configuration and rule-based rating; it does not verify live AWS access." }));
+        }
+        if (name === "exploitability") detailsChildren.push(el("p", { class: "risk-meta", text: "Rule-based estimate conditional on the configuration being effective; it is not evidence that an attack occurred." }));
+        if (factor.rule_details && factor.rule_details.length) {
+          detailsChildren.push(el("div", { class: "factor-rule-list" }, [
+            el("span", { class: "detail-label", text: name === "impact" ? "Impact rationale by rule" : "Evidence role by rule" }),
+            ...factor.rule_details.map((rule) => {
+              const role = rule.evidence_role === "direct" ? "Direct configuration evidence" : "Supporting evidence";
+              const ratingSource = rule.rule_id === factor.rating_source_rule ? " · Rating source" : "";
+              return el("div", { class: "factor-rule-detail" }, [
+                el("div", { class: "factor-rule-title", text: `${rule.rule_id} · ${factorLabels[name]} ${rule.value} / 3 · ${role}${ratingSource} · Confidence ${rule.confidence || "UNKNOWN"}` }),
+                el("div", { class: "risk-meta factor-rule-description", text: `Failed Checkov finding: ${rule.evidence_description || "Description unavailable."}` }),
+                el("div", { class: "factor-explanation factor-rule-reason", dir: "auto", text: rule.reason || "No rule-specific rationale available." })
+              ]);
+            })
+          ]));
+        }
+        const cardChildren = [
+          el("div", { class: "factor-head" }, [
+            el("strong", { text: factorLabels[name] }),
+            el("span", { class: `factor-score${value === "UNKNOWN" ? " score-unknown" : ""}`, text: value === "UNKNOWN" ? "UNKNOWN" : `Rating ${value}` })
+          ]),
+          el("div", { class: "factor-explanation", dir: "auto", text: shortExplanation }),
+          el("div", { class: "factor-confidence", text: `Evidence confidence · ${factor.confidence || "UNKNOWN"}` }),
+          el("details", { class: "factor-disclosure" }, [el("summary", { text: "Evidence and rationale" }), el("div", { class: "factor-details" }, detailsChildren)])
+        ];
+        factorGrid.appendChild(el("div", { class: "factor" }, cardChildren));
+      });
+      const unknowns = assessment.unknown_factors || [];
+      const knownFactors = factorNames.filter((name) => factors[name] && factors[name].value !== null && factors[name].value !== undefined);
+      const whyText = `Weights: Exposure 35%, Impact 30%, Exploitability 15%, Data Sensitivity 20%. Formula: sum(value x weight) / (sum of known weights x 3) x 100. Known: ${knownFactors.length ? knownFactors.map((name) => factorLabels[name]).join(", ") : "none"}. Excluded as unknown: ${unknowns.length ? unknowns.map((name) => factorLabels[name] || name).join(", ") : "none"}. Unknown factors are excluded from the calculation, not treated as zero. A score of 75 or more is CRITICAL; risk level follows the calculated score while status remains INCOMPLETE if any factor is unknown.`;
+      const exposure = factors.exposure || {};
+      const keyRule = (exposure.rule_details || []).find((rule) => rule.rule_id === exposure.rating_source_rule) || (exposure.rule_details || [])[0];
+      const children = [title,
+        factorGrid,
+        el("section", { class: "key-finding", "aria-label": "Key finding" }, [
+          el("div", { class: "key-finding-heading" }, [el("span", { class: "step-label", text: "KEY FINDING" }), el("span", { class: "risk-meta", text: keyRule ? keyRule.rule_id : "No direct exposure rule evidence" })]),
+          el("p", { class: "key-finding-title", text: keyRule?.evidence_description || exposure.reason || "No direct exposure finding is available for this resource." }),
+          el("p", { class: "risk-meta", text: keyRule ? "Potential configuration exposure from scanned IaC; effective AWS accessibility is NOT EVALUATED." : "Effective AWS accessibility is NOT EVALUATED; this scan has no direct exposure rule evidence to summarize." })
+        ]),
+        el("div", { class: "assessment-foot" }, [
+          el("p", { class: "unknown-summary", text: `Unknown factors: ${unknowns.length ? unknowns.map((name) => factorLabels[name] || name).join(", ") : "None"}` }),
+          el("details", { class: "why-score" }, [
+            el("summary", { text: "Why this score?" }),
+            el("p", { class: "risk-meta", text: whyText }),
+            el("p", { class: "risk-meta methodology-note", text: "CloudGuard contextual risk is an internal model output, not an official CVSS or NIST score. Checkov severity, evidence confidence, and live AWS accessibility are separate." })
+          ])
+        ])
+      ];
+      if (assessment.cap_applied && assessment.cap_reason) {
+        children.push(el("p", { class: "risk-meta", text: assessment.cap_reason }));
+      }
+      wrap.appendChild(el("div", { class: "risk-resource" }, children));
+    });
+  }
+
+  function renderDistribution() {
+    const wrap = $("distribution");
+    wrap.textContent = "";
+    const groups = [
+      ["Checkov-reported severity", summary.checkov_by_severity || {}, "No findings reported severity from Checkov."],
+      ["CloudGuard fallback priority", summary.cloudguard_by_priority || {}, "No internal fallback priorities were used."]
+    ];
+    groups.forEach(([label, counts, emptyMessage]) => {
+      const group = el("div", { class: "distribution-group" }, [el("h3", { text: label })]);
+      const severities = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN"];
+      Object.keys(counts).forEach((key) => { if (!severities.includes(key)) severities.push(key); });
+      const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
+      if (!total) {
+        group.appendChild(el("p", { class: "muted", text: emptyMessage }));
+      } else {
+        severities.forEach((sev) => {
+          const count = counts[sev] || 0;
+          if (!count) return;
+          const pct = (count / total) * 100;
+          const color = SEV_COLOR[sev] || SEV_COLOR.UNKNOWN;
+          const fill = el("span", { style: `width:${pct}%; background:${color};` });
+          group.appendChild(el("div", { class: "dist-row" }, [
+            el("span", { text: sev }),
+            el("div", { class: "dist-track" }, [fill]),
+            el("span", { text: String(count) })
+          ]));
+        });
+      }
+      wrap.appendChild(group);
+    });
+      wrap.closest(".panel, .card").querySelector("h2").textContent = "Severity and fallback priority";
+  }
+
+  document.querySelectorAll(".chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      filter = chip.dataset.filter;
+      document.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c === chip));
+      renderTable();
+    });
+  });
+  $("search").addEventListener("input", renderTable);
+  $("sort").addEventListener("change", renderTable);
+
+  function getVisibleFindings() {
+    const q = $("search").value.trim().toLowerCase();
+    let list = findings.filter((f) => {
+      const fallbackPriority = f.cloudguard_priority || (
+        f.severity_source === "cloudguard_fallback" || f.severity_source === "unknown" ? f.severity : null
+      );
+      if (filter !== "ALL" && fallbackPriority !== filter) return false;
+      if (!q) return true;
+      return [f.rule_id, f.title, f.file, f.resource].some(v => (v || "").toLowerCase().includes(q));
+    });
+
+    const mode = $("sort").value;
+    list = list.slice().sort((a, b) => {
+      if (mode === "file") return (a.file || "").localeCompare(b.file || "") || ((Number(a.line) || 0) - (Number(b.line) || 0));
+      if (mode === "rule") return (a.rule_id || "").localeCompare(b.rule_id || "");
+      const priority = (f) => f.cloudguard_priority || f.checkov_severity || f.severity || "UNKNOWN";
+      return (SEV_ORDER[priority(a)] ?? 4) - (SEV_ORDER[priority(b)] ?? 4);
+    });
+    return list;
+  }
+
+  function renderTable() {
+    const body = $("findings-body");
+    body.textContent = "";
+    const list = getVisibleFindings();
+
+    if (list.length === 0) {
+      const msg = findings.length === 0
+        ? ["🎉", "لم يتم اكتشاف مشاكل أمنية في هذا الملف"]
+        : ["🔍", "لا توجد نتائج مطابقة للفلاتر الحالية"];
+      const cell = el("td", { colspan: "6", class: "empty empty-cell" }, [
+        el("div", { class: "big", text: msg[0] }),
+        el("div", { text: msg[1] })
+      ]);
+      body.appendChild(el("tr", {}, [cell]));
+      return;
+    }
+
+    list.forEach((f, i) => {
+      const findingKey = [f.rule_id, f.file, f.line, f.resource].map((value) => value || "").join("|");
+      const expanded = expandedId === findingKey;
+      const checkovSeverity = f.checkov_severity || (f.severity_source === "checkov" ? f.severity : null);
+      const cloudguardPriority = f.cloudguard_priority || (
+        f.severity_source === "cloudguard_fallback" || f.severity_source === "unknown" ? f.severity : null
+      );
+      const detailsId = `finding-details-${i}`;
+      const lineNumber = Number(f.line) > 0 ? String(f.line) : "—";
+      const ruleCell = el("td", { "data-label": "Rule", class: "rule-cell" }, [
+        el("span", { class: "rule-title", text: f.title || "Untitled rule" }),
+        el("span", { class: "rule-id", text: f.rule_id || "Unknown rule ID" })
+      ]);
+      const row = el("tr", { class: "row", tabindex: "0", "aria-expanded": String(expanded), "aria-controls": detailsId }, [
+        el("td", { "data-label": "Severity", class: "severity-cell" }, [reportedBadge(checkovSeverity, "Not reported")]),
+        el("td", { "data-label": "CloudGuard priority", class: "priority-cell" }, [reportedBadge(cloudguardPriority, "None")]),
+        ruleCell,
+        el("td", { "data-label": "Line", class: "line-cell", text: `Line ${lineNumber}` }),
+        el("td", { "data-label": "Status", class: "status-cell", text: "Failed" }),
+        el("td", { "data-label": "Details", class: "details-cell" }, [el("button", {
+          class: "table-details-toggle",
+          type: "button",
+          "aria-expanded": String(expanded),
+          "aria-label": `View details for ${f.rule_id || "unknown rule"}`,
+          text: "View"
+        })])
+      ]);
+      const toggle = () => {
+        expandedId = expandedId === findingKey ? null : findingKey;
+        renderTable();
+      };
+      row.addEventListener("click", toggle);
+      row.addEventListener("keydown", (e) => {
+        if (e.target === row && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggle(); }
+      });
+      row.querySelector(".table-details-toggle").addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggle();
+      });
+      body.appendChild(row);
+
+      if (expanded) body.appendChild(buildDetail(f, i));
+    });
+  }
+
+  function buildDetail(f, id) {
+    const items = [
+      ["Rule", f.rule_id, true],
+      ["Description", f.description, false],
+      ["Evidence", f.evidence, false],
+      ["Recommendation", f.recommendation, false]
+    ].filter(([, value]) => typeof value === "string" && value.trim());
+
+    const grid = el("div", { class: "detail-grid" });
+    items.forEach(([k, v, mono]) => {
+      grid.appendChild(el("div", {}, [
+        el("div", { class: "k", text: k }),
+        el("div", { class: mono ? "mono" : "", text: v })
+      ]));
+    });
+
+    if (f.guideline && /^https:\/\//.test(f.guideline)) {
+      grid.appendChild(el("div", {}, [
+        el("div", { class: "k", text: "Recommendation reference" }),
+        el("a", { href: f.guideline, target: "_blank", rel: "noopener noreferrer", text: "Open remediation guidance", style: "color: var(--accent);" })
+      ]));
+    }
+
+    if (grid.childElementCount === 0) {
+      grid.appendChild(el("div", { class: "muted", text: "No additional finding details were returned by the scanner." }));
+    }
+
+    const disclosure = el("details", { class: "technical-details", open: "" }, [
+      el("summary", { text: "Technical details" }), grid
+    ]);
+    return el("tr", { class: "detail", id: `finding-details-${id}` }, [
+      el("td", { colspan: "6" }, [disclosure])
+    ]);
+  }
+
+  $("new-scan-btn").addEventListener("click", () => {
+    findings = [];
+    riskAssessments = [];
+    expandedId = null;
+    filter = "ALL";
+    document.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c.dataset.filter === "ALL"));
+    $("search").value = "";
+    clearFile();
+    setResultNavigation(false);
+    document.querySelectorAll(".sidebar-nav a").forEach((item) => {
+      const active = item.getAttribute("href") === "#new-scan";
+      item.classList.toggle("active", active);
+      if (active) item.setAttribute("aria-current", "page");
+      else item.removeAttribute("aria-current");
+    });
+    $("results-section").classList.add("hidden");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+</script>
+</body>
+</html>

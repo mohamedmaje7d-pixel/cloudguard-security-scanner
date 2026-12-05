@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest==8.3.3
+httpx==0.27.2
+# Optional standalone UI; keep its data stack out of production installs.
+streamlit>=1.41,<2
+pandas
